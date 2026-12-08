@@ -1,13 +1,17 @@
 find_package(GTest CONFIG REQUIRED)
 
-add_executable(resis-unittests
-    "tests/resp_array_parser_unittests.cpp"
+add_executable(redis-unittests
+    resp_parser_tests.cpp
 )
-target_link_libraries(resis-unittests
+target_include_directories(redis-unittests
     PRIVATE
-        redis-lib
+        ${PROJECT_SOURCE_DIR}/src
+)
+target_link_libraries(redis-unittests
+    PRIVATE
         GTest::gtest_main
+        redis-lib
 )
 
 include(GoogleTest)
-gtest_discover_tests(resis-unittests})
+gtest_discover_tests(redis-unittests)
