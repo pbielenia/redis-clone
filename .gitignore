@@ -2,3 +2,4 @@ venv/
 .vscode/
 CMakeUserPresets.json
 build/
+*.pyc

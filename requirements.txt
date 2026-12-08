@@ -1,1 +1,4 @@
 conan >= 2.22.1
+
+pytest
+pytest-asyncio
