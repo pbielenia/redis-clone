@@ -1,5 +1,7 @@
 #include "internal/redis_session.hpp"
 
+#include <span>
+
 namespace redis::internal {
 RedisSession::RedisSession(TcpConnection connection,
                            CommandHandler& command_handler)
@@ -14,7 +16,6 @@ asio::awaitable<void> RedisSession::run() {
 
     if (bytes_read == 0) {
       // TODO: add debug log
-      // std::cout << "Empty message\n";
       break;
     }
 
@@ -26,7 +27,9 @@ asio::awaitable<void> RedisSession::run() {
     //   // - auto command = parser_.parse(bytes_read);
     //   // - auto result = executeCommand(command);
     //   // - auto response = protocol_.serialize(result);
-    //   // co_await connection.writeData(response);
+
+    const auto response = std::string_view{"+PONG\r\n"};
+    co_await connection_.write(std::as_bytes(std::span{response}));
   }
 
   connection_.close();

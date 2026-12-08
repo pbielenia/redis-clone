@@ -31,7 +31,14 @@ asio::awaitable<void> Server::Impl::handleConnection(
     internal::TcpConnection connection) {
   auto session =
       internal::RedisSession{std::move(connection), command_handler_};
-  return session.run();
+
+  try {
+    co_await session.run();
+  } catch (const std::exception& error) {
+    // TODO: log error
+  }
+
+  co_return;
 }
 
 }  // namespace redis
