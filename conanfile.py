@@ -9,12 +9,19 @@ class ConanPackage(ConanFile):
     requires = "asio/1.36.0", "gtest/1.17.0"
     tool_requires = "cmake/4.1.2"
 
+    options = {
+        "build_tests": [True, False],
+    }
+    default_options = {"build_tests": False}
+
     def generate(self):
         deps = CMakeDeps(self)
         deps.generate()
 
         toolchain = CMakeToolchain(self)
         toolchain.generator = "Unix Makefiles"
+
+        toolchain.cache_variables["BUILD_TESTS"] = self.options.build_tests
 
         if self.settings.build_type == "Debug":
             toolchain.cache_variables["CMAKE_EXPORT_COMPILE_COMMANDS"] = "ON"
