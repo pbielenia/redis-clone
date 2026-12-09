@@ -3,110 +3,140 @@
 
 #include <gtest/gtest.h>
 
+#include "internal/print_utils.hpp"
 #include "internal/resp_parser.hpp"
+#include "internal/resp_prints.hpp"
 
-using redis::internal::Command;
-using redis::internal::RespParser;
+using namespace redis::internal;
 
 struct RespParserTestParams {
+  std::string name;
   std::string input;
-  RespParser::Result expected;
+  resp::Result expected;
 };
 
-template <typename T>
-std::string ToString(const std::vector<T>& data);
-
-template <typename T>
-std::string ToString(const std::optional<T>& data);
-
-std::ostream& operator<<(std::ostream& os, const Command& command) {
-  os << "type: " << redis::internal::ToString(command.type)
-     << ", arguments: " << ToString(command.arguments);
-  return os;
-}
-
-std::ostream& operator<<(std::ostream& os, const RespParser::Result& result) {
-  os << "commands: " << ToString(result.commands)
+namespace redis::internal::resp {
+std::ostream& operator<<(std::ostream& os, const Result& result) {
+  using redis::internal::operator<<;
+  os << "values: " << result.values
      << ", bytes_consumed: " << result.bytes_consumed
-     << ", error: " << ToString(result.error);
+     << ", error: " << result.error;
   return os;
 }
-
-std::ostream& operator<<(std::ostream& os, RespParser::Error error) {
-  os << redis::internal::ToString(error);
-  return os;
-}
-
-template <typename T>
-std::string ToString(const std::vector<T>& data) {
-  std::ostringstream stream;
-
-  bool is_first = true;
-  stream << "[";
-  for (const auto& item : data) {
-    if (is_first) {
-      stream << item;
-      is_first = false;
-    } else {
-      stream << ", " << item;
-    }
-  }
-
-  stream << "]";
-
-  return stream.str();
-}
-
-template <typename T>
-std::string ToString(const std::optional<T>& data) {
-  std::ostringstream stream;
-
-  if (data.has_value()) {
-    stream << data.value();
-  } else {
-    stream << "nullopt";
-  }
-
-  return stream.str();
-}
-
-namespace redis::internal {
-
-void PrintTo(const std::vector<Command>& commands, std::ostream* os) {
-  *os << ::ToString(commands);
-}
-
-}  // namespace redis::internal
+}  // namespace redis::internal::resp
 
 void PrintTo(const RespParserTestParams& params, std::ostream* os) {
   *os << "input: " << params.input << ", expected: {" << params.expected << "}";
   *os << "\n";
 }
 
-class RespParserTest : public testing::TestWithParam<RespParserTestParams> {
-protected:
-  //
-};
+class RespParserTest : public testing::TestWithParam<RespParserTestParams> {};
 
 TEST_P(RespParserTest, ParsesComand) {
-  const auto result = RespParser{}.parse(GetParam().input);
-  EXPECT_EQ(result.commands, GetParam().expected.commands);
+  const auto result = resp::parse(GetParam().input);
+  EXPECT_EQ(result.values, GetParam().expected.values);
   EXPECT_EQ(result.bytes_consumed, GetParam().expected.bytes_consumed);
   EXPECT_EQ(result.error, GetParam().expected.error);
 }
 
-INSTANTIATE_TEST_SUITE_P(Main,
+const auto simple_values = std::vector<RespParserTestParams>{
+    {
+
+        .name = "SimpleStringEmpty",
+        .input = "+\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::SimpleString{""}},
+                    },
+                .bytes_consumed = 3,
+            },
+    },
+    {
+        .name = "SimpleStringPing",
+        .input = "+PING\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::SimpleString{"PING"}},
+                    },
+                .bytes_consumed = 7,
+            },
+    },
+};
+
+const auto multiple_values = std::vector<RespParserTestParams>{
+    {
+        .name = "SimpleString",
+        .input = "+PING\r\n+PONG\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::SimpleString{"PING"}},
+                        {resp::SimpleString{"PONG"}},
+                    },
+                .bytes_consumed = 14,
+            },
+    },
+    {
+        .name = "SimpleStringNotComplete",
+        .input = "+PING\r\n+PIN",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::SimpleString{"PING"}},
+                    },
+                .bytes_consumed = 7,
+            },
+    },
+};
+
+const auto error_values = std::vector<RespParserTestParams>{
+    {
+        .name = "MissingCRLF",
+        .input = "+PING",
+        .expected = {},
+    },
+    {
+        .name = "MissingLF",
+        .input = "+PING\r",
+        .expected = {},
+    },
+    {
+        .name = "MissingCR",
+        .input = "+PING\n",
+        .expected = {},
+    },
+    {
+        .name = "MissingDataType",
+        .input = "PING\r\n",
+        .expected =
+            {
+                .error = resp::Error::UnsupportedType,
+            },
+    },
+};
+
+auto test_name =
+    [](const testing::TestParamInfo<RespParserTest::ParamType>& info) {
+      return info.param.name;
+    };
+
+INSTANTIATE_TEST_SUITE_P(SimpleValues,
                          RespParserTest,
-                         testing::Values(RespParserTestParams{
-                             .input = "+PING\r\n",
-                             .expected =
-                                 {
-                                     .commands =
-                                         {
-                                             {
-                                                 .type = Command::Type::Ping,
-                                             },
-                                         },
-                                     .bytes_consumed = 7,
-                                 },
-                         }));
+                         testing::ValuesIn(simple_values),
+                         test_name);
+
+INSTANTIATE_TEST_SUITE_P(MultipleValues,
+                         RespParserTest,
+                         testing::ValuesIn(multiple_values),
+                         test_name);
+
+INSTANTIATE_TEST_SUITE_P(ErrorValues,
+                         RespParserTest,
+                         testing::ValuesIn(error_values),
+                         test_name);

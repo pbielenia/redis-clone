@@ -10,16 +10,158 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
-namespace redis::internal {
+namespace redis::internal::resp {
 
-auto RespParser::parse(std::string_view input) -> Result {
-  // TODO
+namespace {
+
+constexpr std::size_t kDataTypeIdentifierSize = 1;
+constexpr std::string_view kCRLF = "\r\n";
+
+enum class DataType : uint8_t {
+  SimpleString,
+  SimpleError,
+  Integer,
+  BulkString,
+  NullBulkString,
+  Array,
+  Null,
+  Boolean,
+  Double,
+  BigNumber,
+  BulkError,
+  VerbatimString,
+  Map,
+  Attribute,
+  Set,
+  Push,
+};
+
+struct ValueParseResult {
+  std::optional<Value> value;
+  std::size_t bytes_consumed = 0;
+  std::optional<Error> error;
+};
+
+ValueParseResult MakeInvalidFormatError() {
+  return {
+      .value = std::nullopt,
+      .error = Error::InvalidFormat,
+  };
+}
+
+ValueParseResult MakeUnsupportedTypeError() {
+  return {
+      .value = std::nullopt,
+      .error = Error::UnsupportedType,
+  };
+}
+
+ValueParseResult MakeNeedMoreDataResult() {
   return {};
 }
 
-}  // namespace redis::internal
+ValueParseResult ParseSimpleString(std::string_view data) {
+  const auto content_end = data.find(kCRLF);
+  if (content_end == std::string_view::npos) {
+    return MakeNeedMoreDataResult();
+  }
+
+  return {
+      .value = Value{SimpleString{std::string{data.substr(
+          kDataTypeIdentifierSize, content_end - kDataTypeIdentifierSize)}}},
+      .bytes_consumed = content_end + kCRLF.size(),
+      .error = std::nullopt,
+  };
+}
+
+ValueParseResult ParseValue(std::string_view data) {
+  if (data.empty()) {
+    return {
+        .value = std::nullopt,
+        .bytes_consumed = 0,
+        .error = std::nullopt,
+    };
+  }
+
+  switch (data.at(0)) {
+    case '+':
+      return ParseSimpleString(data);
+    case '-':
+      //  DataType::SimpleError;
+      return MakeUnsupportedTypeError();
+    case ':':
+      //  DataType::Integer;
+      return MakeUnsupportedTypeError();
+    case '$':
+      //  DataType::BulkString;
+      return MakeUnsupportedTypeError();
+    case '*':
+      //  DataType::Array;
+      return MakeUnsupportedTypeError();
+    case '_':
+      //  DataType::Null;
+      return MakeUnsupportedTypeError();
+    case '#':
+      //  DataType::Boolean;
+      return MakeUnsupportedTypeError();
+    case ',':
+      //  DataType::Double;
+      return MakeUnsupportedTypeError();
+    case '(':
+      //  DataType::BigNumber;
+      return MakeUnsupportedTypeError();
+    case '!':
+      //  DataType::BulkError;
+      return MakeUnsupportedTypeError();
+    case '=':
+      //  DataType::VerbatimString;
+      return MakeUnsupportedTypeError();
+    case '%':
+      //  DataType::Map;
+      return MakeUnsupportedTypeError();
+    case '|':
+      //  DataType::Attribute;
+      return MakeUnsupportedTypeError();
+    case '~':
+      //  DataType::Set;
+      return MakeUnsupportedTypeError();
+    case '>':
+      //  DataType::Push;
+      return MakeUnsupportedTypeError();
+    default:
+      //  std::nullopt;
+      return MakeUnsupportedTypeError();
+  }
+}
+
+}  // namespace
+
+auto parse(std::string_view input) -> Result {
+  Result result;
+
+  while (true) {
+    auto value_result = ParseValue(input.substr(result.bytes_consumed));
+
+    if (value_result.error) {
+      result.error = value_result.error;
+      return result;
+    }
+
+    if (!value_result.value) {
+      return result;
+    }
+
+    result.values.push_back(std::move(value_result.value.value()));
+    result.bytes_consumed += value_result.bytes_consumed;
+  }
+
+  return result;
+}
+
+}  // namespace redis::internal::resp
 
 // namespace redis {
 
@@ -56,25 +198,6 @@ auto RespParser::parse(std::string_view input) -> Result {
 
 //  private:
 //   EntriesType entries_;
-// };
-
-// enum class DataType : uint8_t {
-//   SimpleString,
-//   SimpleError,
-//   Integer,
-//   BulkString,
-//   NullBulkString,
-//   Array,
-//   Null,
-//   Boolean,
-//   Double,
-//   BigNumber,
-//   BulkError,
-//   VerbatimString,
-//   Map,
-//   Attribute,
-//   Set,
-//   Push,
 // };
 
 // // std::vector<std::string_view> SplitByCRLF(std::string_view data) {
@@ -125,11 +248,6 @@ auto RespParser::parse(std::string_view input) -> Result {
 
 // //   return results;
 // // }
-
-// std::string SimpleLogger(std::string_view data) {
-//   std::cout << __func__ << "() data: " << std::quoted(data) << "\n";
-//   return {};
-// }
 
 // // std::string ParseRespArray(std::string_view data) {
 // //   // TODO: it currently consumes the whole buffer and doesn't verify data
@@ -207,47 +325,6 @@ auto RespParser::parse(std::string_view input) -> Result {
 //       .commands = {},
 //       .consumed_count = 0,
 //   };
-// }
-
-// std::optional<DataType> FindDataType(std::string_view data) {
-//   if (data.empty()) {
-//     return std::nullopt;
-//   }
-
-//   switch (data.at(0)) {
-//     case '+':
-//       return DataType::SimpleString;
-//     case '-':
-//       return DataType::SimpleError;
-//     case ':':
-//       return DataType::Integer;
-//     case '$':
-//       return DataType::BulkString;
-//     case '*':
-//       return DataType::Array;
-//     case '_':
-//       return DataType::Null;
-//     case '#':
-//       return DataType::Boolean;
-//     case ',':
-//       return DataType::Double;
-//     case '(':
-//       return DataType::BigNumber;
-//     case '!':
-//       return DataType::BulkError;
-//     case '=':
-//       return DataType::VerbatimString;
-//     case '%':
-//       return DataType::Map;
-//     case '|':
-//       return DataType::Attribute;
-//     case '~':
-//       return DataType::Set;
-//     case '>':
-//       return DataType::Push;
-//     default:
-//       return std::nullopt;
-//   }
 // }
 
 // [[nodiscard]] RespParser::Result ParseAsDataType(std::string_view data,

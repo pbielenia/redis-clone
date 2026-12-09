@@ -6,6 +6,7 @@ add_library(redis-lib
     "internal/redis_server_impl.cpp"
     "internal/redis_session.cpp"
     "internal/resp_parser.cpp"
+    "internal/resp_prints.cpp"
     "internal/tcp_connection.cpp"
     "internal/tcp_server.cpp"
     "server.cpp"
@@ -26,6 +27,13 @@ target_compile_features(redis-lib
 target_compile_definitions(redis-lib
     PRIVATE
         ASIO_NO_DEPRECATED
+)
+
+target_compile_options(redis-lib
+    PRIVATE
+        -Wall
+        -Wextra
+        -Wswitch
 )
 
 target_link_libraries(redis-lib
