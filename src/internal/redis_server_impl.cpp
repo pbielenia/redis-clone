@@ -28,7 +28,7 @@ asio::awaitable<void> Server::Impl::acceptConnectionsInLoop() {
 }
 
 asio::awaitable<void> Server::Impl::handleConnection(
-    internal::TcpConnection connection) {
+    internal::tcp::Connection connection) {
   auto session =
       internal::RedisSession{std::move(connection), command_handler_};
 

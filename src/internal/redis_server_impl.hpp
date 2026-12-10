@@ -1,9 +1,9 @@
 #pragma once
 
-#include "internal/command_handler.hpp"
+#include "internal/command/handler.hpp"
 #include "internal/database.hpp"
-#include "internal/tcp_connection.hpp"
-#include "internal/tcp_server.hpp"
+#include "internal/tcp/connection.hpp"
+#include "internal/tcp/server.hpp"
 #include "redis/server.hpp"
 
 namespace redis {
@@ -17,12 +17,12 @@ public:
 
 private:
   asio::awaitable<void> acceptConnectionsInLoop();
-  asio::awaitable<void> handleConnection(internal::TcpConnection connection);
+  asio::awaitable<void> handleConnection(internal::tcp::Connection connection);
 
   asio::io_context io_context_;
-  internal::TcpServer tcp_server_;
+  internal::tcp::Server tcp_server_;
   internal::Database database_;
-  internal::CommandHandler command_handler_;
+  internal::command::Handler command_handler_;
 };
 
 }  // namespace redis

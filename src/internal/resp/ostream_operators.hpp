@@ -2,8 +2,8 @@
 
 #include <ostream>
 
-#include "resp_parser.hpp"
-#include "resp_values.hpp"
+#include "internal/resp/parser.hpp"
+#include "internal/resp/values.hpp"
 
 namespace redis::internal::resp {
 

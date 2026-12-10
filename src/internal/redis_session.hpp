@@ -5,15 +5,15 @@
 
 #include <asio.hpp>
 
-#include "internal/command_handler.hpp"
-#include "internal/tcp_connection.hpp"
+#include "internal/command/handler.hpp"
+#include "internal/tcp/connection.hpp"
 
 namespace redis::internal {
 
 class RedisSession {
 public:
-  explicit RedisSession(TcpConnection connection,
-                        CommandHandler& command_handler);
+  explicit RedisSession(tcp::Connection connection,
+                        command::Handler& command_handler);
 
   asio::awaitable<void> run();
 
@@ -24,8 +24,8 @@ private:
   // asio::awaitable<void> sendResponse(const )
 
   std::vector<std::byte> input_buffer_;
-  TcpConnection connection_;
-  CommandHandler& command_handler_;
+  tcp::Connection connection_;
+  command::Handler& command_handler_;
 };
 
 }  // namespace redis::internal

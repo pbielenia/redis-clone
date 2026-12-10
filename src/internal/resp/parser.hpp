@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-#include "internal/resp_values.hpp"
+#include "internal/resp/values.hpp"
 
 namespace redis::internal::resp {
 

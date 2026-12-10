@@ -3,9 +3,9 @@
 
 #include <gtest/gtest.h>
 
-#include "internal/print_utils.hpp"
-#include "internal/resp_parser.hpp"
-#include "internal/resp_prints.hpp"
+#include "internal/ostream_utils.hpp"
+#include "internal/resp/ostream_operators.hpp"
+#include "internal/resp/parser.hpp"
 
 using namespace redis::internal;
 

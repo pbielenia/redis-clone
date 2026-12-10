@@ -1,10 +1,12 @@
-#include "internal/redis_session.hpp"
+#include "redis_session.hpp"
 
 #include <span>
 
+#include "internal/resp/parser.hpp"
+
 namespace redis::internal {
-RedisSession::RedisSession(TcpConnection connection,
-                           CommandHandler& command_handler)
+RedisSession::RedisSession(tcp::Connection connection,
+                           command::Handler& command_handler)
     : connection_{std::move(connection)},
       command_handler_{command_handler} {}
 
@@ -28,6 +30,7 @@ asio::awaitable<void> RedisSession::run() {
     //   // - auto result = executeCommand(command);
     //   // - auto response = protocol_.serialize(result);
 
+    // TODO: add data buffering to work with incomplete parses
     const auto response = std::string_view{"+PONG\r\n"};
     co_await connection_.write(std::as_bytes(std::span{response}));
   }

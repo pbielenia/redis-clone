@@ -1,9 +1,9 @@
-#include "resp_prints.hpp"
+#include "internal/resp/ostream_operators.hpp"
 
 #include <utility>
 #include <variant>
 
-#include "print_utils.hpp"
+#include "internal/ostream_utils.hpp"
 
 namespace redis::internal::resp {
 
