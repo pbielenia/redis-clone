@@ -3,7 +3,7 @@ find_package(GTest CONFIG REQUIRED)
 add_executable(redis-unittests
     utils/escape_crlf.cpp
     resp_cursor_unittests.cpp
-    resp_parser_tests.cpp
+    resp_parse_tests.cpp
 )
 target_include_directories(redis-unittests
     PRIVATE

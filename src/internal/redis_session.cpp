@@ -2,8 +2,6 @@
 
 #include <span>
 
-#include "internal/resp/parser.hpp"
-
 namespace redis::internal {
 RedisSession::RedisSession(tcp::Connection connection,
                            command::Handler& command_handler)

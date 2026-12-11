@@ -2,7 +2,7 @@
 
 #include <ostream>
 
-#include "internal/resp/parser.hpp"
+#include "internal/resp/parse.hpp"
 #include "internal/resp/values.hpp"
 
 namespace redis::internal::resp {

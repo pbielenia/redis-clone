@@ -5,7 +5,7 @@
 
 #include "internal/ostream_utils.hpp"
 #include "internal/resp/ostream_operators.hpp"
-#include "internal/resp/parser.hpp"
+#include "internal/resp/parse.hpp"
 #include "utils/escape_crlf.hpp"
 
 namespace redis::internal::resp {

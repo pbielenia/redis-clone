@@ -15,10 +15,10 @@ enum class Error {
 };
 
 // Contains the result of parsing an input buffer.
-// - `commands` contains all successfully parsed commands, in input order.
-// - `bytesConsumed` indicates how many input bytes were consumed.
-// - `error` is set if an unrecoverable parsing error occurs.
-// - Successfully parsed commands preceding an error are retained.
+// - `values` contains all successfully parsed RESP values, in input order.
+// - `bytes_consumed` indicates how many input bytes were consumed.
+// - `error` contains parsing error information, if any.
+// - Successfully parsed values preceding an error are retained.
 struct Result {
   std::vector<resp::Value> values;
   std::size_t bytes_consumed = 0;
@@ -32,33 +32,5 @@ struct Result {
 // preserved and combined with subsequent input before parsing again.
 // Does not validate command arguments.
 Result parse(std::string_view input);
-
-// enum class CommandType {
-//   Echo,
-// };
-
-// struct Command {
-//   CommandType type;
-//   std::vector<std::string_view> arguments;
-// };
-
-// class RespParser {
-//  public:
-//   class Client {
-//    public:
-//     //
-//   };
-
-//   struct Result {
-//     std::vector<Command> commands;
-//     size_t consumed_count = 0;
-//     bool has_error = false;
-//   };
-
-//   static Result ParseReceiveBuffer(std::string_view receive_buffer);
-
-//  private:
-//   //
-// };
 
 }  // namespace redis::internal::resp
