@@ -254,6 +254,130 @@ const auto kBulkStringTestData = std::vector<TestCaseParams>{
     },
 };
 
+const auto kArrayTestData = std::vector<TestCaseParams>{
+    {
+        .name = "Empty",
+        .input = "*0\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::Array{}},
+                    },
+                .bytes_consumed = 4,
+            },
+    },
+    {
+        .name = "OneSimpleString",
+        .input = "*1\r\n+PING\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {
+                            resp::Array{
+                                .elements =
+                                    {
+                                        {resp::SimpleString{"PING"}},
+                                    },
+                            },
+                        },
+                    },
+                .bytes_consumed = 11,
+            },
+    },
+    {
+        .name = "OneBulkString",
+        .input = "*1\r\n$4\r\nPING\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {
+                            resp::Array{
+                                .elements =
+                                    {
+                                        {resp::BulkString{"PING"}},
+                                    },
+                            },
+                        },
+                    },
+                .bytes_consumed = 14,
+            },
+    },
+    {
+        .name = "SimpleAndBulkString",
+        .input = "*2\r\n+PING\r\n$4\r\nPONG\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {
+                            resp::Array{
+                                .elements =
+                                    {
+                                        {resp::SimpleString{"PING"}},
+                                        {resp::BulkString{"PONG"}},
+                                    },
+                            },
+                        },
+                    },
+                .bytes_consumed = 21,
+            },
+    },
+    {
+        .name = "NestedArray",
+        .input = "*2\r\n*1\r\n+PING\r\n+PONG\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {
+                            resp::Array{
+                                {
+                                    {
+                                        resp::Array{
+                                            {
+                                                {resp::SimpleString{"PING"}},
+                                            },
+                                        },
+                                    },
+                                    {resp::SimpleString{"PONG"}},
+                                },
+                            },
+                        },
+                    },
+                .bytes_consumed = 22,
+            },
+    },
+    {
+        .name = "MissingSecondElement",
+        .input = "*2\r\n+PING\r\n",
+        .expected =
+            {
+                .values = {},
+                .bytes_consumed = 0,
+            },
+    },
+    {
+        .name = "IncompleteBulkString",
+        .input = "*1\r\n$4\r\nPIN",
+        .expected =
+            {
+                .values = {},
+                .bytes_consumed = 0,
+            },
+    },
+    {
+        .name = "LengthOverflowMaxU64Bit",
+        .input = "*18446744073709551616\r\n",
+        .expected =
+            {
+                .error = resp::Error::InvalidFormat,
+            },
+    },
+};
+
 auto test_name =
     [](const testing::TestParamInfo<RespParserTest::ParamType>& info) {
       return info.param.name;
@@ -272,6 +396,11 @@ INSTANTIATE_TEST_SUITE_P(SimpleString,
 INSTANTIATE_TEST_SUITE_P(BulkString,
                          RespParserTest,
                          testing::ValuesIn(kBulkStringTestData),
+                         test_name);
+
+INSTANTIATE_TEST_SUITE_P(Array,
+                         RespParserTest,
+                         testing::ValuesIn(kArrayTestData),
                          test_name);
 
 }  // namespace

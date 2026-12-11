@@ -37,13 +37,9 @@ enum class DataType : uint8_t {
   Push,
 };
 
-// struct ValueParseResult {
-//   std::optional<Value> value;
-//   // std::size_t bytes_consumed = 0;
-//   std::optional<Error> error;
-// };
-
 using ValueParseResult = std::expected<Value, Error>;
+
+ValueParseResult parseValue(Cursor& cursor);
 
 std::optional<std::uint64_t> parseUnsigned(std::string_view text) {
   std::uint64_t value{};
@@ -57,6 +53,20 @@ std::optional<std::uint64_t> parseUnsigned(std::string_view text) {
   return value;
 }
 
+std::expected<std::uint64_t, Error> parseLength(Cursor& cursor) {
+  const auto length_line = cursor.readLine();
+  if (!length_line) {
+    return std::unexpected{Error::NeedMoreData};
+  }
+
+  const auto length = parseUnsigned(*length_line);
+  if (!length) {
+    return std::unexpected{Error::InvalidFormat};
+  }
+
+  return *length;
+}
+
 ValueParseResult parseSimpleString(Cursor& cursor) {
   const auto line = cursor.readLine();
 
@@ -68,14 +78,9 @@ ValueParseResult parseSimpleString(Cursor& cursor) {
 }
 
 ValueParseResult parseBulkString(Cursor& cursor) {
-  const auto length_line = cursor.readLine();
-  if (!length_line) {
-    return std::unexpected{Error::NeedMoreData};
-  }
-
-  const auto length = parseUnsigned(*length_line);
-  if (!length) {
-    return std::unexpected{Error::InvalidFormat};
+  const auto length = parseLength(cursor);
+  if (!length.has_value()) {
+    return std::unexpected{length.error()};
   }
 
   if (cursor.charsLeft() < (*length + kCrLf.length())) {
@@ -88,10 +93,26 @@ ValueParseResult parseBulkString(Cursor& cursor) {
   return Value{BulkString{std::string{content}}};
 }
 
-// *0\r\n
-// *2\r\n$5\r\nhello\r\n$5\r\nworld\r\n
-// *1\r\n$4\r\nPING\r\n
-// ValueParseResult ParseArray(std::string_view data) {}
+ValueParseResult parseArray(Cursor& cursor) {
+  const auto length = parseLength(cursor);
+  if (!length.has_value()) {
+    return std::unexpected{length.error()};
+  }
+
+  auto array = Array{};
+
+  for (std::uint64_t item_number = 0; item_number < *length; item_number++) {
+    auto parse_result = parseValue(cursor);
+
+    if (!parse_result.has_value()) {
+      return std::unexpected(parse_result.error());
+    }
+
+    array.elements.push_back(std::move(parse_result.value()));
+  }
+
+  return Value{std::move(array)};
+}
 
 ValueParseResult parseValue(Cursor& cursor) {
   if (cursor.charsLeft() == 0) {
@@ -110,8 +131,7 @@ ValueParseResult parseValue(Cursor& cursor) {
     case '$':
       return parseBulkString(cursor);
     case '*':
-      //  DataType::Array;
-      return std::unexpected{Error::UnsupportedType};
+      return parseArray(cursor);
     case '_':
       //  DataType::Null;
       return std::unexpected{Error::UnsupportedType};
