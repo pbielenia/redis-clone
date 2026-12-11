@@ -2,6 +2,7 @@ find_package(asio CONFIG REQUIRED)
 
 add_library(redis-lib
     "internal/command/handler.cpp"
+    "internal/resp/cursor.cpp"
     "internal/resp/parser.cpp"
     "internal/resp/ostream_operators.cpp"
     "internal/tcp/connection.cpp"
