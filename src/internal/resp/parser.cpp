@@ -1,24 +1,22 @@
 #include "internal/resp/parser.hpp"
 
-#include <algorithm>
 #include <charconv>
 #include <cstdint>
-#include <iomanip>
-#include <iostream>
-#include <memory>
+#include <expected>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include "internal/resp/cursor.hpp"
 
 namespace redis::internal::resp {
 
 namespace {
 
 constexpr std::size_t kDataTypeIdentifierSize = 1;
-constexpr std::string_view kCRLF = "\r\n";
+constexpr std::string_view kCrLf = "\r\n";
 
 enum class DataType : uint8_t {
   SimpleString,
@@ -39,101 +37,114 @@ enum class DataType : uint8_t {
   Push,
 };
 
-struct ValueParseResult {
-  std::optional<Value> value;
-  std::size_t bytes_consumed = 0;
-  std::optional<Error> error;
-};
+// struct ValueParseResult {
+//   std::optional<Value> value;
+//   // std::size_t bytes_consumed = 0;
+//   std::optional<Error> error;
+// };
 
-ValueParseResult MakeInvalidFormatError() {
-  return {
-      .value = std::nullopt,
-      .error = Error::InvalidFormat,
-  };
+using ValueParseResult = std::expected<Value, Error>;
+
+std::optional<std::uint64_t> parseUnsigned(std::string_view text) {
+  std::uint64_t value{};
+
+  auto [pointer, error_code] =
+      std::from_chars(text.data(), text.data() + text.size(), value);
+
+  if (error_code != std::errc{} || pointer != text.data() + text.size())
+    return std::nullopt;
+
+  return value;
 }
 
-ValueParseResult MakeUnsupportedTypeError() {
-  return {
-      .value = std::nullopt,
-      .error = Error::UnsupportedType,
-  };
-}
+ValueParseResult parseSimpleString(Cursor& cursor) {
+  const auto line = cursor.readLine();
 
-ValueParseResult MakeNeedMoreDataResult() {
-  return {};
-}
-
-ValueParseResult ParseSimpleString(std::string_view data) {
-  const auto content_end = data.find(kCRLF);
-  if (content_end == std::string_view::npos) {
-    return MakeNeedMoreDataResult();
+  if (!line) {
+    return std::unexpected{Error::NeedMoreData};
   }
 
-  return {
-      .value = Value{SimpleString{std::string{data.substr(
-          kDataTypeIdentifierSize, content_end - kDataTypeIdentifierSize)}}},
-      .bytes_consumed = content_end + kCRLF.size(),
-      .error = std::nullopt,
-  };
+  return Value{SimpleString{std::string{*line}}};
 }
 
-ValueParseResult ParseValue(std::string_view data) {
-  if (data.empty()) {
-    return {
-        .value = std::nullopt,
-        .bytes_consumed = 0,
-        .error = std::nullopt,
-    };
+ValueParseResult parseBulkString(Cursor& cursor) {
+  const auto length_line = cursor.readLine();
+  if (!length_line) {
+    return std::unexpected{Error::NeedMoreData};
   }
 
-  switch (data.at(0)) {
+  const auto length = parseUnsigned(*length_line);
+  if (!length) {
+    return std::unexpected{Error::InvalidFormat};
+  }
+
+  if (cursor.charsLeft() < (*length + kCrLf.length())) {
+    return std::unexpected{Error::NeedMoreData};
+  }
+
+  const auto content = cursor.readChars(*length);
+  cursor.skipChars(kCrLf.length());
+
+  return Value{BulkString{std::string{content}}};
+}
+
+// *0\r\n
+// *2\r\n$5\r\nhello\r\n$5\r\nworld\r\n
+// *1\r\n$4\r\nPING\r\n
+// ValueParseResult ParseArray(std::string_view data) {}
+
+ValueParseResult parseValue(Cursor& cursor) {
+  if (cursor.charsLeft() == 0) {
+    return std::unexpected{Error::NeedMoreData};
+  }
+
+  switch (cursor.readChars(kDataTypeIdentifierSize).front()) {
     case '+':
-      return ParseSimpleString(data);
+      return parseSimpleString(cursor);
     case '-':
       //  DataType::SimpleError;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case ':':
       //  DataType::Integer;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '$':
-      //  DataType::BulkString;
-      return MakeUnsupportedTypeError();
+      return parseBulkString(cursor);
     case '*':
       //  DataType::Array;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '_':
       //  DataType::Null;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '#':
       //  DataType::Boolean;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case ',':
       //  DataType::Double;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '(':
       //  DataType::BigNumber;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '!':
       //  DataType::BulkError;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '=':
       //  DataType::VerbatimString;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '%':
       //  DataType::Map;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '|':
       //  DataType::Attribute;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '~':
       //  DataType::Set;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     case '>':
       //  DataType::Push;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
     default:
       //  std::nullopt;
-      return MakeUnsupportedTypeError();
+      return std::unexpected{Error::UnsupportedType};
   }
 }
 
@@ -141,21 +152,22 @@ ValueParseResult ParseValue(std::string_view data) {
 
 auto parse(std::string_view input) -> Result {
   Result result;
+  Cursor cursor{input};
 
   while (true) {
-    auto value_result = ParseValue(input.substr(result.bytes_consumed));
+    auto value_result = parseValue(cursor);
 
-    if (value_result.error) {
-      result.error = value_result.error;
-      return result;
+    if (value_result.has_value()) {
+      result.bytes_consumed = cursor.consumedCount();
+      result.values.push_back(std::move(value_result.value()));
+      continue;
     }
 
-    if (!value_result.value) {
-      return result;
+    if (value_result.error() != Error::NeedMoreData) {
+      result.error = value_result.error();
     }
 
-    result.values.push_back(std::move(value_result.value.value()));
-    result.bytes_consumed += value_result.bytes_consumed;
+    break;
   }
 
   return result;

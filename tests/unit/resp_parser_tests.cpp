@@ -6,14 +6,7 @@
 #include "internal/ostream_utils.hpp"
 #include "internal/resp/ostream_operators.hpp"
 #include "internal/resp/parser.hpp"
-
-using namespace redis::internal;
-
-struct RespParserTestParams {
-  std::string name;
-  std::string input;
-  resp::Result expected;
-};
+#include "utils/escape_crlf.hpp"
 
 namespace redis::internal::resp {
 std::ostream& operator<<(std::ostream& os, const Result& result) {
@@ -25,12 +18,24 @@ std::ostream& operator<<(std::ostream& os, const Result& result) {
 }
 }  // namespace redis::internal::resp
 
-void PrintTo(const RespParserTestParams& params, std::ostream* os) {
-  *os << "input: " << params.input << ", expected: {" << params.expected << "}";
-  *os << "\n";
+namespace {
+
+using namespace redis::internal;
+
+struct TestCaseParams {
+  std::string name;
+  std::string input;
+  resp::Result expected;
+};
+
+std::ostream& operator<<(std::ostream& os, const TestCaseParams& params) {
+  using redis::internal::operator<<;
+  os << "input: " << tests::escapeCrLf(params.input) << ", expected: {"
+     << params.expected << "}";
+  return os;
 }
 
-class RespParserTest : public testing::TestWithParam<RespParserTestParams> {};
+class RespParserTest : public testing::TestWithParam<TestCaseParams> {};
 
 TEST_P(RespParserTest, ParsesComand) {
   const auto result = resp::parse(GetParam().input);
@@ -39,10 +44,20 @@ TEST_P(RespParserTest, ParsesComand) {
   EXPECT_EQ(result.error, GetParam().expected.error);
 }
 
-const auto simple_values = std::vector<RespParserTestParams>{
+const auto kCommonTestData = std::vector<TestCaseParams>{
     {
+        .name = "MissingDataType",
+        .input = "PING\r\n",
+        .expected =
+            {
+                .error = resp::Error::UnsupportedType,
+            },
+    },
+};
 
-        .name = "SimpleStringEmpty",
+const auto kSimpleStringTestData = std::vector<TestCaseParams>{
+    {
+        .name = "Empty",
         .input = "+\r\n",
         .expected =
             {
@@ -54,7 +69,7 @@ const auto simple_values = std::vector<RespParserTestParams>{
             },
     },
     {
-        .name = "SimpleStringPing",
+        .name = "NonEmpty",
         .input = "+PING\r\n",
         .expected =
             {
@@ -65,24 +80,30 @@ const auto simple_values = std::vector<RespParserTestParams>{
                 .bytes_consumed = 7,
             },
     },
-};
-
-const auto multiple_values = std::vector<RespParserTestParams>{
     {
-        .name = "SimpleString",
-        .input = "+PING\r\n+PONG\r\n",
+        .name = "Incomplete",
+        .input = "+PING",
+        .expected =
+            {
+                .values = {},
+                .bytes_consumed = 0,
+            },
+    },
+    {
+        .name = "MultipleComplete",
+        .input = "+PING\r\n+one\r\n",
         .expected =
             {
                 .values =
                     {
                         {resp::SimpleString{"PING"}},
-                        {resp::SimpleString{"PONG"}},
+                        {resp::SimpleString{"one"}},
                     },
-                .bytes_consumed = 14,
+                .bytes_consumed = 13,
             },
     },
     {
-        .name = "SimpleStringNotComplete",
+        .name = "MultipleIncomplete",
         .input = "+PING\r\n+PIN",
         .expected =
             {
@@ -92,14 +113,6 @@ const auto multiple_values = std::vector<RespParserTestParams>{
                     },
                 .bytes_consumed = 7,
             },
-    },
-};
-
-const auto error_values = std::vector<RespParserTestParams>{
-    {
-        .name = "MissingCRLF",
-        .input = "+PING",
-        .expected = {},
     },
     {
         .name = "MissingLF",
@@ -111,12 +124,132 @@ const auto error_values = std::vector<RespParserTestParams>{
         .input = "+PING\n",
         .expected = {},
     },
+
+};
+
+const auto kBulkStringTestData = std::vector<TestCaseParams>{
     {
-        .name = "MissingDataType",
-        .input = "PING\r\n",
+        .name = "Empty",
+        .input = "$0\r\n\r\n",
         .expected =
             {
-                .error = resp::Error::UnsupportedType,
+                .values =
+                    {
+                        {resp::BulkString{""}},
+                    },
+                .bytes_consumed = 6,
+            },
+    },
+    {
+        .name = "NonEmpty",
+        .input = "$4\r\nPING\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::BulkString{"PING"}},
+                    },
+                .bytes_consumed = 10,
+            },
+    },
+    {
+        .name = "IncompleteContent",
+        .input = "$4\r\nPIN",
+        .expected =
+            {
+                .values = {},
+                .bytes_consumed = 0,
+            },
+    },
+    {
+        .name = "IncompleteLineBreak",
+        .input = "$4\r\nPING\r",
+        .expected =
+            {
+                .values = {},
+                .bytes_consumed = 0,
+            },
+    },
+    {
+        .name = "MultipleComplete",
+        .input = "$4\r\nPING\r\n$3\r\none\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::BulkString{"PING"}},
+                        {resp::BulkString{"one"}},
+                    },
+                .bytes_consumed = 19,
+            },
+    },
+    {
+        .name = "MultipleIncomplete",
+        .input = "$4\r\nPING\r\n$3\r\non",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::BulkString{"PING"}},
+                    },
+                .bytes_consumed = 10,
+            },
+    },
+    {
+        .name = "ContentWithLineBreak",
+        .input = "$6\r\nPI\r\nNG\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::BulkString{"PI\r\nNG"}},
+                    },
+                .bytes_consumed = 12,
+            },
+    },
+    {
+        .name = "ContentWithBinaryData",
+        .input = std::string{"$3\r\n\0\0\0\r\n", 9},
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::BulkString{std::string{"\0\0\0", 3}}},
+                    },
+                .bytes_consumed = 9,
+            },
+    },
+    {
+        .name = "InvalidLengthNumber",
+        .input = "$-1\r\nPING\r\n",
+        .expected =
+            {
+                .error = resp::Error::InvalidFormat,
+            },
+    },
+    {
+        .name = "InvalidLengthType",
+        .input = "$one\r\nPING\r\n",
+        .expected =
+            {
+                .error = resp::Error::InvalidFormat,
+            },
+    },
+    {
+        .name = "LengthOverflowU64Bit",
+        .input = "$18446744073709551616\r\n",
+        .expected =
+            {
+                .error = resp::Error::InvalidFormat,
+            },
+    },
+    {
+        .name = "LengthMaxU64Bit",
+        .input = "$18446744073709551615\r\n",
+        .expected =
+            {
+                .values = {},
+                .bytes_consumed = 0,
             },
     },
 };
@@ -126,17 +259,19 @@ auto test_name =
       return info.param.name;
     };
 
-INSTANTIATE_TEST_SUITE_P(SimpleValues,
+INSTANTIATE_TEST_SUITE_P(Common,
                          RespParserTest,
-                         testing::ValuesIn(simple_values),
+                         testing::ValuesIn(kCommonTestData),
                          test_name);
 
-INSTANTIATE_TEST_SUITE_P(MultipleValues,
+INSTANTIATE_TEST_SUITE_P(SimpleString,
                          RespParserTest,
-                         testing::ValuesIn(multiple_values),
+                         testing::ValuesIn(kSimpleStringTestData),
                          test_name);
 
-INSTANTIATE_TEST_SUITE_P(ErrorValues,
+INSTANTIATE_TEST_SUITE_P(BulkString,
                          RespParserTest,
-                         testing::ValuesIn(error_values),
+                         testing::ValuesIn(kBulkStringTestData),
                          test_name);
+
+}  // namespace

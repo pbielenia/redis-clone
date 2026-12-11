@@ -9,6 +9,7 @@
 namespace redis::internal::resp {
 
 enum class Error {
+  NeedMoreData,
   InvalidFormat,
   UnsupportedType,
 };

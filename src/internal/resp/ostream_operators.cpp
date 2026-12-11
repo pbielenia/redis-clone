@@ -9,6 +9,9 @@ namespace redis::internal::resp {
 
 std::ostream& operator<<(std::ostream& os, Error error) {
   switch (error) {
+    case Error::NeedMoreData:
+      os << "NeedMoreData";
+      break;
     case Error::InvalidFormat:
       os << "InvalidFormat";
       break;
