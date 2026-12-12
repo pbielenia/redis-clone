@@ -353,6 +353,14 @@ const auto
                         .error = resp::Error::InvalidFormat,
                     },
             },
+            {
+                .name = "MissingItemSeparator",
+                .input = "*2\r\n$5\r\nfirst+second\r\n",
+                .expected =
+                    {
+                        .error = resp::Error::UnsupportedType,
+                    },
+            },
         };
 
 auto test_name =
