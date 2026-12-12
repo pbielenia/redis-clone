@@ -4,6 +4,7 @@ add_executable(redis-unittests
     utils/escape_crlf.cpp
     command_handler_unittests.cpp
     command_parse_unittests.cpp
+    database_unittests.cpp
     resp_cursor_unittests.cpp
     resp_parse_tests.cpp
 )

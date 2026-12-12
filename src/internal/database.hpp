@@ -16,7 +16,23 @@ public:
   bool erase(std::string_view key) override;
 
 private:
-  std::unordered_map<std::string, std::string> data_;
+  struct StringHash {
+    using is_transparent = void;
+
+    std::size_t operator()(std::string_view value) const noexcept {
+      return std::hash<std::string_view>{}(value);
+    }
+  };
+
+  struct StringEqual {
+    using is_transparent = void;
+
+    bool operator()(std::string_view lhs, std::string_view rhs) const noexcept {
+      return lhs == rhs;
+    }
+  };
+
+  std::unordered_map<std::string, std::string, StringHash, StringEqual> data_;
 };
 
 }  // namespace redis::internal
