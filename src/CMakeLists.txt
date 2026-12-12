@@ -15,6 +15,7 @@ add_library(redis-lib
     "internal/database.cpp"
     "internal/redis_server_impl.cpp"
     "internal/redis_session.cpp"
+
     "server.cpp"
 )
 

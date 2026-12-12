@@ -2,7 +2,7 @@
 
 namespace redis::internal {
 
-void Database::set(std::string key, std::string value) {
+void Database::set(std::string_view key, std::string value) {
   // TODO
 }
 

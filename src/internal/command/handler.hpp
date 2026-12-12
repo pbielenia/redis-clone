@@ -1,22 +1,19 @@
 #pragma once
 
 #include "internal/command/commands.hpp"
-#include "internal/database.hpp"
+#include "internal/database_interface.hpp"
+#include "internal/resp/values.hpp"
 
 namespace redis::internal::command {
 
-struct Response {
-  // TODO
-};
-
 class Handler {
 public:
-  explicit Handler(Database& database);
+  explicit Handler(DatabaseInterface& database);
 
-  Response execute(const Command& command);
+  resp::Value execute(const Command& command);
 
 private:
-  Database& database_;
+  DatabaseInterface& database_;
 };
 
 }  // namespace redis::internal::command

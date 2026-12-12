@@ -2,6 +2,7 @@ find_package(GTest CONFIG REQUIRED)
 
 add_executable(redis-unittests
     utils/escape_crlf.cpp
+    command_handler_unittests.cpp
     command_parse_unittests.cpp
     resp_cursor_unittests.cpp
     resp_parse_tests.cpp
@@ -13,6 +14,7 @@ target_include_directories(redis-unittests
 )
 target_link_libraries(redis-unittests
     PRIVATE
+        GTest::gmock
         GTest::gtest_main
         redis-lib
 )
