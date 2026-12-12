@@ -7,6 +7,7 @@
 #include "internal/resp/ostream_operators.hpp"
 #include "internal/resp/parse.hpp"
 #include "utils/escape_crlf.hpp"
+#include "utils/make_resp_array.hpp"
 
 namespace redis::internal::resp {
 std::ostream& operator<<(std::ostream& os, const Result& result) {
@@ -266,129 +267,93 @@ const auto kBulkStringTestData = std::vector<TestCaseParams>{
     },
 };
 
-const auto kArrayTestData = std::vector<TestCaseParams>{
-    {
-        .name = "Empty",
-        .input = "*0\r\n",
-        .expected =
+const auto
+    kArrayTestData =
+        std::vector<TestCaseParams>{
             {
-                .values =
+                .name = "Empty",
+                .input = "*0\r\n",
+                .expected =
                     {
-                        {resp::Array{}},
+                        .values = {tests::makeRespArray({})},
+                        .bytes_consumed = 4,
                     },
-                .bytes_consumed = 4,
             },
-    },
-    {
-        .name = "OneSimpleString",
-        .input = "*1\r\n+PING\r\n",
-        .expected =
             {
-                .values =
+                .name = "OneSimpleString",
+                .input = "*1\r\n+PING\r\n",
+                .expected =
                     {
-                        {
-                            resp::Array{
-                                .elements =
-                                    {
-                                        {resp::SimpleString{"PING"}},
-                                    },
-                            },
-                        },
+                        .values = {tests::makeRespArray({
+                            {resp::SimpleString{"PING"}},
+                        })},
+                        .bytes_consumed = 11,
                     },
-                .bytes_consumed = 11,
             },
-    },
-    {
-        .name = "OneBulkString",
-        .input = "*1\r\n$4\r\nPING\r\n",
-        .expected =
             {
-                .values =
+                .name = "OneBulkString",
+                .input = "*1\r\n$4\r\nPING\r\n",
+                .expected =
                     {
-                        {
-                            resp::Array{
-                                .elements =
-                                    {
-                                        {resp::BulkString{"PING"}},
-                                    },
-                            },
-                        },
+                        .values = {tests::makeRespArray({
+                            {resp::BulkString{"PING"}},
+                        })},
+                        .bytes_consumed = 14,
                     },
-                .bytes_consumed = 14,
             },
-    },
-    {
-        .name = "SimpleAndBulkString",
-        .input = "*2\r\n+PING\r\n$4\r\nPONG\r\n",
-        .expected =
             {
-                .values =
+                .name = "SimpleAndBulkString",
+                .input = "*2\r\n+PING\r\n$4\r\nPONG\r\n",
+                .expected =
                     {
-                        {
-                            resp::Array{
-                                .elements =
-                                    {
-                                        {resp::SimpleString{"PING"}},
-                                        {resp::BulkString{"PONG"}},
-                                    },
-                            },
-                        },
+                        .values = {tests::makeRespArray({
+                            {resp::SimpleString{"PING"}},
+                            {resp::BulkString{"PONG"}},
+                        })},
+                        .bytes_consumed = 21,
                     },
-                .bytes_consumed = 21,
             },
-    },
-    {
-        .name = "NestedArray",
-        .input = "*2\r\n*1\r\n+PING\r\n+PONG\r\n",
-        .expected =
             {
-                .values =
+                .name = "NestedArray",
+                .input = "*2\r\n*1\r\n+PING\r\n+PONG\r\n",
+                .expected =
                     {
-                        {
-                            resp::Array{
-                                {
-                                    {
-                                        resp::Array{
-                                            {
-                                                {resp::SimpleString{"PING"}},
-                                            },
-                                        },
-                                    },
-                                    {resp::SimpleString{"PONG"}},
-                                },
-                            },
-                        },
+                        .values = {tests::makeRespArray({
+                            tests::makeRespArray({
+                                {resp::SimpleString{"PING"}},
+                            }),
+                            {resp::SimpleString{"PONG"}},
+                        })},
+                        .bytes_consumed = 22,
                     },
-                .bytes_consumed = 22,
             },
-    },
-    {
-        .name = "MissingSecondElement",
-        .input = "*2\r\n+PING\r\n",
-        .expected =
             {
-                .values = {},
-                .bytes_consumed = 0,
+                .name = "MissingSecondElement",
+                .input = "*2\r\n+PING\r\n",
+                .expected =
+                    {
+                        .values = {},
+                        .bytes_consumed = 0,
+                    },
             },
-    },
-    {
-        .name = "IncompleteBulkString",
-        .input = "*1\r\n$4\r\nPIN",
-        .expected =
             {
-                .values = {},
-                .bytes_consumed = 0,
+                .name = "IncompleteBulkString",
+                .input = "*1\r\n$4\r\nPIN",
+                .expected =
+                    {
+                        .values = {},
+                        .bytes_consumed = 0,
+                    },
             },
-    },
-    {
-        .name = "LengthOverflowMaxU64Bit",
-        .input = "*18446744073709551616\r\n",
-        .expected =
             {
-                .error = resp::Error::InvalidFormat,
+                .name = "LengthOverflowMaxU64Bit",
+                .input = "*18446744073709551616\r\n",
+                .expected =
+                    {
+                        .error = resp::Error::InvalidFormat,
+                    },
             },
-    },
-};
+        };
 
 auto test_name =
     [](const testing::TestParamInfo<RespParserTest::ParamType>& info) {

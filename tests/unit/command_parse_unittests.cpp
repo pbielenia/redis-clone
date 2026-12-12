@@ -8,6 +8,7 @@
 #include "internal/command/parse.hpp"
 #include "internal/resp/ostream_operators.hpp"
 #include "internal/resp/values.hpp"
+#include "utils/make_resp_array.hpp"
 #include "utils/ostream_expected.hpp"
 
 namespace {
@@ -24,10 +25,6 @@ std::ostream& operator<<(std::ostream& os, const TestCaseParams& params) {
   using tests::operator<<;
   os << "input: " << params.input << ", expected: " << params.expected;
   return os;
-}
-
-resp::Value makeRespArray(std::vector<resp::Value> values) {
-  return {resp::Array{values}};
 }
 
 class CommandParseTest : public testing::TestWithParam<TestCaseParams> {};
@@ -47,14 +44,14 @@ TEST_P(CommandParseTest, Parsing) {
 const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     {
         .name = "PingNoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"PING"}}},
         }),
         .expected = {command::PingCommand{}},
     },
     {
         .name = "PingOneArg",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"PING"}}},
             {resp::BulkString{{"one"}}},
         }),
@@ -64,14 +61,14 @@ const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "LowercasePingNoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"ping"}}},
         }),
         .expected = {command::PingCommand{}},
     },
     {
         .name = "EchoOneArg",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"ECHO"}}},
             {resp::BulkString{{"one"}}},
         }),
@@ -81,7 +78,7 @@ const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "LowercaseEchoOneArg",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"echo"}}},
             {resp::BulkString{{"one"}}},
         }),
@@ -91,7 +88,7 @@ const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "EchoOneArgBinary",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"ECHO"}}},
             {resp::BulkString{{"a\0b\0c"}}},
         }),
@@ -101,7 +98,7 @@ const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "EchoOneArgCRLF",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"ECHO"}}},
             {resp::BulkString{{"\r\n"}}},
         }),
@@ -111,7 +108,7 @@ const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "GetOneArg",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"GET"}}},
             {resp::BulkString{{"param"}}},
         }),
@@ -121,7 +118,7 @@ const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "LowercaseGetOneArg",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"get"}}},
             {resp::BulkString{{"param"}}},
         }),
@@ -131,7 +128,7 @@ const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "SetTwoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"SET"}}},
             {resp::BulkString{{"param"}}},
             {resp::BulkString{{"value"}}},
@@ -143,7 +140,7 @@ const auto kValidCommandsTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "LowercaseSetTwoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"set"}}},
             {resp::BulkString{{"param"}}},
             {resp::BulkString{{"value"}}},
@@ -165,19 +162,19 @@ const auto kInvalidRoot = std::vector<TestCaseParams>{
     },
     {
         .name = "EmptyRootArray",
-        .input = makeRespArray({}),
+        .input = tests::makeRespArray({}),
         .expected = std::unexpected{command::Error::EmptyInput},
     },
     {
         .name = "FirstElementIsNotBulkString",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::SimpleString{{"PING"}}},
         }),
         .expected = std::unexpected{command::Error::InvalidCommandRespType},
     },
     {
         .name = "UnknownCommand",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"TEAPOT"}}},
         }),
         .expected = std::unexpected{command::Error::NotSupportedCommand},
@@ -187,7 +184,7 @@ const auto kInvalidRoot = std::vector<TestCaseParams>{
 const auto kInvalidArguments = std::vector<TestCaseParams>{
     {
         .name = "PingTwoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"PING"}}},
             {resp::BulkString{{"PONG"}}},
             {resp::BulkString{{"PING"}}},
@@ -196,14 +193,14 @@ const auto kInvalidArguments = std::vector<TestCaseParams>{
     },
     {
         .name = "EchoNoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"ECHO"}}},
         }),
         .expected = std::unexpected{command::Error::InvalidArguments},
     },
     {
         .name = "EchoTwoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"ECHO"}}},
             {resp::BulkString{{"PONG"}}},
             {resp::BulkString{{"PING"}}},
@@ -212,7 +209,7 @@ const auto kInvalidArguments = std::vector<TestCaseParams>{
     },
     {
         .name = "EchoOneArgNonBulkString",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"ECHO"}}},
             {resp::SimpleString{{"PONG"}}},
         }),
@@ -220,14 +217,14 @@ const auto kInvalidArguments = std::vector<TestCaseParams>{
     },
     {
         .name = "GetNoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"GET"}}},
         }),
         .expected = std::unexpected{command::Error::InvalidArguments},
     },
     {
         .name = "GetOneArgsNonBulkString",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"GET"}}},
             {resp::SimpleString{{"param"}}},
         }),
@@ -235,7 +232,7 @@ const auto kInvalidArguments = std::vector<TestCaseParams>{
     },
     {
         .name = "GetTwoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"GET"}}},
             {resp::BulkString{{"param"}}},
             {resp::BulkString{{"another"}}},
@@ -244,14 +241,14 @@ const auto kInvalidArguments = std::vector<TestCaseParams>{
     },
     {
         .name = "SetNoArgs",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"SET"}}},
         }),
         .expected = std::unexpected{command::Error::InvalidArguments},
     },
     {
         .name = "SetOneArg",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"SET"}}},
             {resp::BulkString{{"param"}}},
         }),
@@ -259,7 +256,7 @@ const auto kInvalidArguments = std::vector<TestCaseParams>{
     },
     {
         .name = "SetNonBulkStringKey",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"SET"}}},
             {resp::SimpleString{{"param"}}},
             {resp::BulkString{{"value"}}},
@@ -268,7 +265,7 @@ const auto kInvalidArguments = std::vector<TestCaseParams>{
     },
     {
         .name = "SetNonBulkStringValue",
-        .input = makeRespArray({
+        .input = tests::makeRespArray({
             {resp::BulkString{{"SET"}}},
             {resp::BulkString{{"param"}}},
             {resp::SimpleString{{"value"}}},

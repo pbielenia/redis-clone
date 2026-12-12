@@ -2,6 +2,7 @@ find_package(GTest CONFIG REQUIRED)
 
 add_executable(redis-unittests
     utils/escape_crlf.cpp
+    utils/make_resp_array.cpp
     command_handler_unittests.cpp
     command_parse_unittests.cpp
     database_unittests.cpp
