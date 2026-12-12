@@ -41,8 +41,9 @@ std::ostream& operator<<(std::ostream& os, const BulkString& value) {
   return os << "BulkString{" << value.value << "}";
 }
 
-std::ostream& operator<<(std::ostream& os, const NullBulkString& value) {
-  return os << "NullBulkString{" << value.value << "}";
+std::ostream& operator<<(std::ostream& os,
+                         [[maybe_unused]] const NullBulkString& value) {
+  return os << "NullBulkString{}";
 }
 
 std::ostream& operator<<(std::ostream& os, const Array& value) {

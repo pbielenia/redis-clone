@@ -53,7 +53,7 @@ std::optional<std::uint64_t> parseUnsigned(std::string_view text) {
   return value;
 }
 
-std::expected<std::uint64_t, Error> parseLength(Cursor& cursor) {
+std::expected<std::uint64_t, Error> parseLengthUnsigned(Cursor& cursor) {
   const auto length_line = cursor.readLine();
   if (!length_line) {
     return std::unexpected{Error::NeedMoreData};
@@ -67,6 +67,10 @@ std::expected<std::uint64_t, Error> parseLength(Cursor& cursor) {
   return *length;
 }
 
+bool isNullBullString(std::string_view line) {
+  return line == "-1";
+}
+
 ValueParseResult parseSimpleString(Cursor& cursor) {
   const auto line = cursor.readLine();
 
@@ -77,10 +81,20 @@ ValueParseResult parseSimpleString(Cursor& cursor) {
   return Value{SimpleString{std::string{*line}}};
 }
 
+// $-1\r\n
 ValueParseResult parseBulkString(Cursor& cursor) {
-  const auto length = parseLength(cursor);
-  if (!length.has_value()) {
-    return std::unexpected{length.error()};
+  const auto length_line = cursor.readLine();
+  if (!length_line) {
+    return std::unexpected{Error::NeedMoreData};
+  }
+
+  if (isNullBullString(length_line.value())) {
+    return Value{NullBulkString{}};
+  }
+
+  const auto length = parseUnsigned(*length_line);
+  if (!length) {
+    return std::unexpected{Error::InvalidFormat};
   }
 
   if (cursor.charsLeft() < (*length + kCrLf.length())) {
@@ -94,7 +108,7 @@ ValueParseResult parseBulkString(Cursor& cursor) {
 }
 
 ValueParseResult parseArray(Cursor& cursor) {
-  const auto length = parseLength(cursor);
+  const auto length = parseLengthUnsigned(cursor);
   if (!length.has_value()) {
     return std::unexpected{length.error()};
   }

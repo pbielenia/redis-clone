@@ -34,8 +34,6 @@ struct BulkString {
 };
 
 struct NullBulkString {
-  std::string value;
-
   bool operator==(const NullBulkString&) const = default;
 };
 

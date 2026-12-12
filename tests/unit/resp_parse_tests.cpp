@@ -221,7 +221,7 @@ const auto kBulkStringTestData = std::vector<TestCaseParams>{
     },
     {
         .name = "InvalidLengthNumber",
-        .input = "$-1\r\nPING\r\n",
+        .input = "$-2\r\nPING\r\n",
         .expected =
             {
                 .error = resp::Error::InvalidFormat,
@@ -250,6 +250,18 @@ const auto kBulkStringTestData = std::vector<TestCaseParams>{
             {
                 .values = {},
                 .bytes_consumed = 0,
+            },
+    },
+    {
+        .name = "NullBulkString",
+        .input = "$-1\r\n",
+        .expected =
+            {
+                .values =
+                    {
+                        {resp::NullBulkString{}},
+                    },
+                .bytes_consumed = 5,
             },
     },
 };
