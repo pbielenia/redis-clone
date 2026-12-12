@@ -1,6 +1,6 @@
 #pragma once
 
-#include "internal/command/command.hpp"
+#include "internal/command/commands.hpp"
 #include "internal/database.hpp"
 
 namespace redis::internal::command {
