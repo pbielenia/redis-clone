@@ -6,8 +6,9 @@ add_library(redis-lib
     "internal/command/parse.cpp"
 
     "internal/resp/cursor.cpp"
-    "internal/resp/parse.cpp"
     "internal/resp/ostream_operators.cpp"
+    "internal/resp/parse.cpp"
+    "internal/resp/serialize.cpp"
 
     "internal/tcp/connection.cpp"
     "internal/tcp/server.cpp"

@@ -8,6 +8,7 @@ add_executable(redis-unittests
     database_unittests.cpp
     resp_cursor_unittests.cpp
     resp_parse_tests.cpp
+    resp_serialize_unittests.cpp
 )
 target_include_directories(redis-unittests
     PRIVATE
