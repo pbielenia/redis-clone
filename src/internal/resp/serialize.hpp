@@ -4,6 +4,6 @@
 
 namespace redis::internal::resp {
 
-std::string serialize(const Value& value);
+[[nodiscard]] std::string serialize(const Value& value);
 
 }  // namespace redis::internal::resp

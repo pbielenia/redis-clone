@@ -6,6 +6,7 @@ add_executable(redis-unittests
     command_handler_unittests.cpp
     command_parse_unittests.cpp
     database_unittests.cpp
+    input_handler_unittests.cpp
     resp_cursor_unittests.cpp
     resp_parse_tests.cpp
     resp_serialize_unittests.cpp

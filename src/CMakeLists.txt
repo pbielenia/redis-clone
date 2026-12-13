@@ -14,6 +14,7 @@ add_library(redis-lib
     "internal/tcp/server.cpp"
 
     "internal/database.cpp"
+    "internal/input_handler.cpp"
     "internal/redis_server_impl.cpp"
     "internal/redis_session.cpp"
 

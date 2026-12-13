@@ -1,54 +1,51 @@
 #include "redis_session.hpp"
 
+#include <cstddef>
 #include <span>
+
+#include "internal/resp/serialize.hpp"
 
 namespace redis::internal {
 RedisSession::RedisSession(tcp::Connection connection,
                            command::Handler& command_handler)
     : connection_{std::move(connection)},
-      command_handler_{command_handler} {}
+      command_handler_{command_handler},
+      input_handler_{
+          std::make_unique<InputHandler>(resp::parse, command::parse)} {}
 
 asio::awaitable<void> RedisSession::run() {
-  while (true) {
-    //   // TODO: move outside the loop? refine buffer size
-    std::array<std::byte, 4096> buffer;
-    const auto bytes_read = co_await connection_.read(buffer);
+  std::array<std::byte, 4096> input_buffer;
 
-    if (bytes_read == 0) {
-      // TODO: add debug log
+  while (true) {
+    const auto bytes_read = co_await connection_.read(input_buffer);
+
+    if (!bytes_read.has_value()) {
+      // TODO: add log message "The socket read failed."
       break;
     }
 
-    //   // TODO: add debug log
-    //   std::cout << "Message: \"" << std::string{buffer.begin(), buffer.end()}
-    //             << "\"\n";
+    if (bytes_read == 0) {
+      // TODO: add log message "The connection was closed by the peer"
+      break;
+    }
 
-    //   // TODO:
-    //   // - auto command = parser_.parse(bytes_read);
-    //   // - auto result = executeCommand(command);
-    //   // - auto response = protocol_.serialize(result);
+    auto result = input_handler_->process(
+        std::span{input_buffer}.first(bytes_read.value()));
 
-    // TODO: add data buffering to work with incomplete parses
-    const auto response = std::string_view{"+PONG\r\n"};
-    co_await connection_.write(std::as_bytes(std::span{response}));
+    if (result.error.has_value()) {
+      // TODO: add log message "The input contains an invalid RESP message."
+      break;
+    }
+
+    for (const auto& command : result.commands) {
+      const auto response = command_handler_.execute(command);
+      const auto serialized = resp::serialize(response);
+      co_await connection_.write(std::as_bytes(std::span{serialized}));
+    }
   }
 
+  // TODO: add log message "Closing the connection."
   connection_.close();
-}
-
-asio::awaitable<void> RedisSession::processInput() {
-  // TODO
-  co_return;
-}
-
-asio::awaitable<bool> RedisSession::readData() {
-  // TODO
-  co_return false;
-}
-
-asio::awaitable<void> RedisSession::processCommands() {
-  // TODO
-  co_return;
 }
 
 }  // namespace redis::internal

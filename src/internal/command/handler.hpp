@@ -10,7 +10,7 @@ class Handler {
 public:
   explicit Handler(DatabaseInterface& database);
 
-  resp::Value execute(const Command& command);
+  [[nodiscard]] resp::Value execute(const Command& command);
 
 private:
   DatabaseInterface& database_;

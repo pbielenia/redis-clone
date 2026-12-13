@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <expected>
+#include <system_error>
 
 #include <asio.hpp>
 
@@ -18,7 +20,8 @@ public:
   Connection(const Connection&) = delete;
   Connection& operator=(const Connection&) = delete;
 
-  asio::awaitable<std::size_t> read(std::span<std::byte> buffer);
+  asio::awaitable<std::expected<std::size_t, std::error_code>> read(
+      std::span<std::byte> buffer);
   asio::awaitable<void> write(std::span<const std::byte> data);
   void close();
   bool isOpen() const noexcept;

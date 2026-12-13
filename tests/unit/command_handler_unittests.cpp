@@ -56,7 +56,7 @@ TEST_F(CommandHandlerTest, GetCommandReturnsNullBulkStringForMissingKey) {
 TEST_F(CommandHandlerTest, GetCommandReturnsBulkStringValueForPresentKey) {
   EXPECT_CALL(database_, set("key", "value"));
   EXPECT_CALL(database_, get("key")).WillOnce(testing::Return("value"));
-  handler_->execute({command::SetCommand{"key", "value"}});
+  std::ignore = handler_->execute({command::SetCommand{"key", "value"}});
   EXPECT_EQ(handler_->execute({command::GetCommand{"key"}}),
             resp::Value{resp::BulkString{"value"}});
 }

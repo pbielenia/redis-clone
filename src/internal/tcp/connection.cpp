@@ -1,7 +1,5 @@
 #include "internal/tcp/connection.hpp"
 
-#include <system_error>
-
 #include <asio/error.hpp>
 #include <asio/use_awaitable.hpp>
 
@@ -10,23 +8,22 @@ namespace redis::internal::tcp {
 Connection::Connection(asio::ip::tcp::socket socket)
     : socket_{std::move(socket)} {}
 
-asio::awaitable<std::size_t> Connection::read(std::span<std::byte> buffer) {
-  if (buffer.empty()) {
-    co_return 0;
-  }
-
+asio::awaitable<std::expected<std::size_t, std::error_code>> Connection::read(
+    std::span<std::byte> buffer) {
   std::error_code error_code;
 
   const auto bytes_read = co_await socket_.async_read_some(
       asio::buffer(buffer.data(), buffer.size()),
       asio::redirect_error(asio::use_awaitable, error_code));
 
+  // The remote peer has gracefully closed the connection.
   if (error_code == asio::error::eof) {
     co_return 0;
   }
 
+  // A socket operation has failed.
   if (error_code) {
-    throw std::system_error(error_code);
+    co_return std::unexpected{error_code};
   }
 
   co_return bytes_read;
