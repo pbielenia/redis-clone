@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <span>
 
+#include "internal/logging.hpp"
 #include "internal/resp/serialize.hpp"
 
 namespace redis::internal {
@@ -20,12 +21,14 @@ asio::awaitable<void> RedisSession::run() {
     const auto bytes_read = co_await connection_.read(input_buffer);
 
     if (!bytes_read.has_value()) {
-      // TODO: add log message "The socket read failed."
+      LOG_ERROR("Socket read failed: {}:{}", connection_.address(),
+                connection_.port());
       break;
     }
 
     if (bytes_read == 0) {
-      // TODO: add log message "The connection was closed by the peer"
+      LOG_INFO("Client disconnected: {}:{}", connection_.address(),
+               connection_.port());
       break;
     }
 
@@ -33,7 +36,8 @@ asio::awaitable<void> RedisSession::run() {
         std::span{input_buffer}.first(bytes_read.value()));
 
     if (result.error.has_value()) {
-      // TODO: add log message "The input contains an invalid RESP message."
+      LOG_WARN("Invalid RESP message received: {}:{}", connection_.address(),
+               connection_.port());
       break;
     }
 
@@ -44,7 +48,7 @@ asio::awaitable<void> RedisSession::run() {
     }
   }
 
-  // TODO: add log message "Closing the connection."
+  LOG_INFO("Closing session: {}:{}", connection_.address(), connection_.port());
   connection_.close();
 }
 

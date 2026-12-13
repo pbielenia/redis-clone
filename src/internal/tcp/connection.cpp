@@ -6,7 +6,9 @@
 namespace redis::internal::tcp {
 
 Connection::Connection(asio::ip::tcp::socket socket)
-    : socket_{std::move(socket)} {}
+    : socket_{std::move(socket)},
+      address_{socket_.remote_endpoint().address()},
+      port_{socket_.remote_endpoint().port()} {}
 
 asio::awaitable<std::expected<std::size_t, std::error_code>> Connection::read(
     std::span<std::byte> buffer) {
@@ -46,6 +48,14 @@ void Connection::close() {
 
 bool Connection::isOpen() const noexcept {
   return socket_.is_open();
+}
+
+std::string Connection::address() const {
+  return address_.to_string();
+}
+
+std::uint16_t Connection::port() const {
+  return port_;
 }
 
 }  // namespace redis::internal::tcp

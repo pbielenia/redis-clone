@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <expected>
+#include <string>
 #include <system_error>
 
 #include <asio.hpp>
@@ -26,8 +28,13 @@ public:
   void close();
   bool isOpen() const noexcept;
 
+  std::string address() const;
+  std::uint16_t port() const;
+
 private:
   asio::ip::tcp::socket socket_;
+  asio::ip::address address_;
+  std::uint16_t port_;
 };
 
 }  // namespace redis::internal::tcp

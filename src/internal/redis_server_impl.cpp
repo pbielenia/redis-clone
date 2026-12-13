@@ -11,7 +11,7 @@ Server::Impl::Impl(ServerPort port)
 
 void Server::Impl::run() {
   internal::logging::init();
-  LOG_INFO("Server started on port {}", tcp_server_.getPort());
+  LOG_INFO("Server started on port {}", tcp_server_.port());
 
   asio::co_spawn(io_context_, acceptConnectionsInLoop(), asio::detached);
   io_context_.run();
@@ -33,13 +33,14 @@ asio::awaitable<void> Server::Impl::acceptConnectionsInLoop() {
 
 asio::awaitable<void> Server::Impl::handleConnection(
     internal::tcp::Connection connection) {
+  LOG_INFO("Client connected: {}:{}", connection.address(), connection.port());
   auto session =
       internal::RedisSession{std::move(connection), command_handler_};
 
   try {
     co_await session.run();
   } catch (const std::exception& error) {
-    // TODO: log error
+    LOG_ERROR("Session failed: {}", error.what());
   }
 
   co_return;

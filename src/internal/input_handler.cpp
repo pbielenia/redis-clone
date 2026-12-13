@@ -2,6 +2,7 @@
 
 #include <string_view>
 
+#include "internal/logging.hpp"
 #include "internal/resp/parse.hpp"
 
 namespace redis::internal {
@@ -43,7 +44,10 @@ auto InputHandler::process(std::span<const std::byte> incoming_data) -> Result {
   // The parser consumed more bytes than available in the input buffer.
   // This indicates an internal logic error.
   if (resp_parse_result.bytes_consumed > buffer_.size()) {
-    // TODO: add log message
+    LOG_ERROR(
+        "RESP parse consumed more bytes than available in the input buffer: {} "
+        "> {}",
+        resp_parse_result.bytes_consumed, buffer_.size());
     return {
         .commands = {},
         .error = Error::InternalError,

@@ -30,7 +30,7 @@ bool Server::isOpen() const noexcept {
   return acceptor_.is_open();
 }
 
-ServerPort Server::getPort() const {
+ServerPort Server::port() const {
   return acceptor_.local_endpoint().port();
 }
 
