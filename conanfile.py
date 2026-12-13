@@ -6,7 +6,7 @@ class ConanPackage(ConanFile):
     name = "redis-simple-clone"
     version = "0.1.0"
     settings = "os", "compiler", "build_type", "arch"
-    requires = "asio/1.36.0", "gtest/1.17.0"
+    requires = "asio/1.38.2", "gtest/1.17.0"
     tool_requires = "cmake/4.1.2"
 
     options = {
