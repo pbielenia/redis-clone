@@ -8,7 +8,7 @@ import pytest_asyncio
 from tests.integration.redis_client import RedisClient
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def redis_server():
     # Find an available port.
     with socket.socket() as sock:
