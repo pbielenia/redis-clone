@@ -30,4 +30,8 @@ bool Server::isOpen() const noexcept {
   return acceptor_.is_open();
 }
 
+ServerPort Server::getPort() const {
+  return acceptor_.local_endpoint().port();
+}
+
 }  // namespace redis::internal::tcp

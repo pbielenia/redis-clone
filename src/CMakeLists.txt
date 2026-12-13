@@ -1,4 +1,5 @@
 find_package(asio CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
 
 add_library(redis-lib
     "internal/command/handler.cpp"
@@ -48,4 +49,5 @@ target_compile_options(redis-lib
 target_link_libraries(redis-lib
     PRIVATE
         asio::asio
+        spdlog::spdlog
 )

@@ -19,6 +19,7 @@ public:
   asio::awaitable<tcp::Connection> accept();
   void close();
   bool isOpen() const noexcept;
+  ServerPort getPort() const;
 
 private:
   asio::ip::tcp::acceptor acceptor_;

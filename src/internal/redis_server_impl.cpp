@@ -1,5 +1,6 @@
 #include "internal/redis_server_impl.hpp"
 
+#include "internal/logging.hpp"
 #include "internal/redis_session.hpp"
 
 namespace redis {
@@ -9,6 +10,9 @@ Server::Impl::Impl(ServerPort port)
       command_handler_{database_} {}
 
 void Server::Impl::run() {
+  internal::logging::init();
+  LOG_INFO("Server started on port {}", tcp_server_.getPort());
+
   asio::co_spawn(io_context_, acceptConnectionsInLoop(), asio::detached);
   io_context_.run();
 }

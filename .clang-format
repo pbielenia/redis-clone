@@ -25,7 +25,7 @@ ShortNamespaceLines: 0
 
 IncludeBlocks: Regroup
 IncludeCategories:
-  - Regex: '^(<asio|<gtest|<gmock)'
+  - Regex: '^(<asio|<gtest|<gmock|<spdlog)'
     Priority: 3
   - Regex: '^<.*.h>'
     Priority: 1
