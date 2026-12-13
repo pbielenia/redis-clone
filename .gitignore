@@ -1,5 +1,6 @@
 venv/
 .vscode/
+.pytest_cache
 CMakeUserPresets.json
 build/
 *.pyc
