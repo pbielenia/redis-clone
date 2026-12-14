@@ -1,17 +1,17 @@
-#include "internal/tcp/connection.hpp"
+#include "internal/tcp/connection_impl.hpp"
 
 #include <asio/error.hpp>
 #include <asio/use_awaitable.hpp>
 
 namespace redis::internal::tcp {
 
-Connection::Connection(asio::ip::tcp::socket socket)
+ConnectionImpl::ConnectionImpl(asio::ip::tcp::socket socket)
     : socket_{std::move(socket)},
       address_{socket_.remote_endpoint().address()},
       port_{socket_.remote_endpoint().port()} {}
 
-asio::awaitable<std::expected<std::size_t, std::error_code>> Connection::read(
-    std::span<std::byte> buffer) {
+asio::awaitable<std::expected<std::size_t, std::error_code>>
+ConnectionImpl::read(std::span<std::byte> buffer) {
   std::error_code error_code;
 
   const auto bytes_read = co_await socket_.async_read_some(
@@ -31,7 +31,7 @@ asio::awaitable<std::expected<std::size_t, std::error_code>> Connection::read(
   co_return bytes_read;
 }
 
-asio::awaitable<void> Connection::write(std::span<const std::byte> data) {
+asio::awaitable<void> ConnectionImpl::write(std::span<const std::byte> data) {
   if (data.empty()) {
     co_return;
   }
@@ -40,21 +40,21 @@ asio::awaitable<void> Connection::write(std::span<const std::byte> data) {
                              asio::use_awaitable);
 }
 
-void Connection::close() {
+void ConnectionImpl::close() {
   std::error_code error_code;
   socket_.shutdown(asio::ip::tcp::socket::shutdown_both, error_code);
   socket_.close(error_code);
 }
 
-bool Connection::isOpen() const noexcept {
+bool ConnectionImpl::isOpen() const noexcept {
   return socket_.is_open();
 }
 
-std::string Connection::address() const {
+std::string ConnectionImpl::address() const {
   return address_.to_string();
 }
 
-std::uint16_t Connection::port() const {
+std::uint16_t ConnectionImpl::port() const {
   return port_;
 }
 

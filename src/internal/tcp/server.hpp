@@ -1,6 +1,8 @@
 #pragma once
 
-#include <asio.hpp>
+#include <memory>
+
+#include <asio/awaitable.hpp>
 
 #include "internal/tcp/connection.hpp"
 #include "redis/types.hpp"
@@ -16,7 +18,7 @@ public:
   Server(const Server&) = delete;
   Server& operator=(const Server&) = delete;
 
-  asio::awaitable<tcp::Connection> accept();
+  asio::awaitable<std::unique_ptr<tcp::Connection>> accept();
   void close();
   bool isOpen() const noexcept;
 

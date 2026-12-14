@@ -1,9 +1,10 @@
 #include "internal/tcp/server.hpp"
 
+#include <asio/ip/tcp.hpp>
 #include <asio/socket_base.hpp>
 #include <asio/use_awaitable.hpp>
 
-#include "internal/tcp/connection.hpp"
+#include "internal/tcp/connection_impl.hpp"
 
 namespace redis::internal::tcp {
 
@@ -16,9 +17,9 @@ Server::Server(asio::io_context& io_context, ServerPort port)
   acceptor_.listen(asio::socket_base::max_listen_connections);
 }
 
-asio::awaitable<tcp::Connection> Server::accept() {
+asio::awaitable<std::unique_ptr<tcp::Connection>> Server::accept() {
   auto socket = co_await acceptor_.async_accept(asio::use_awaitable);
-  co_return tcp::Connection{std::move(socket)};
+  co_return std::make_unique<tcp::ConnectionImpl>(std::move(socket));
 }
 
 void Server::close() {

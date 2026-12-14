@@ -12,13 +12,13 @@ namespace redis::internal {
 
 class RedisSession {
 public:
-  explicit RedisSession(tcp::Connection connection,
+  explicit RedisSession(std::unique_ptr<tcp::Connection> connection,
                         command::Handler& command_handler);
 
   asio::awaitable<void> run();
 
 private:
-  tcp::Connection connection_;
+  std::unique_ptr<tcp::Connection> connection_;
   command::Handler& command_handler_;
   std::unique_ptr<InputHandler> input_handler_;
 };

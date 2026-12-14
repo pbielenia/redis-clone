@@ -11,7 +11,7 @@ add_library(redis-lib
     "internal/resp/parse.cpp"
     "internal/resp/serialize.cpp"
 
-    "internal/tcp/connection.cpp"
+    "internal/tcp/connection_impl.cpp"
     "internal/tcp/server.cpp"
 
     "internal/database.cpp"

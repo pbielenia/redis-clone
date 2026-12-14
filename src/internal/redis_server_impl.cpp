@@ -32,8 +32,9 @@ asio::awaitable<void> Server::Impl::acceptConnectionsInLoop() {
 }
 
 asio::awaitable<void> Server::Impl::handleConnection(
-    internal::tcp::Connection connection) {
-  LOG_INFO("Client connected: {}:{}", connection.address(), connection.port());
+    std::unique_ptr<internal::tcp::Connection> connection) {
+  LOG_INFO("Client connected: {}:{}", connection->address(),
+           connection->port());
   auto session =
       internal::RedisSession{std::move(connection), command_handler_};
 

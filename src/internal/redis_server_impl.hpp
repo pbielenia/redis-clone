@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "internal/command/handler.hpp"
 #include "internal/database.hpp"
 #include "internal/tcp/connection.hpp"
@@ -17,7 +19,8 @@ public:
 
 private:
   asio::awaitable<void> acceptConnectionsInLoop();
-  asio::awaitable<void> handleConnection(internal::tcp::Connection connection);
+  asio::awaitable<void> handleConnection(
+      std::unique_ptr<internal::tcp::Connection> connection);
 
   asio::io_context io_context_;
   internal::tcp::Server tcp_server_;
