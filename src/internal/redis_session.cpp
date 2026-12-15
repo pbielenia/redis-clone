@@ -51,6 +51,7 @@ asio::awaitable<void> RedisSession::run() {
   LOG_INFO("Closing session: {}:{}", connection_->address(),
            connection_->port());
   connection_->close();
+  co_return;
 }
 
 }  // namespace redis::internal

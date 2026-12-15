@@ -20,5 +20,6 @@ target_link_libraries(redis-server
 
 if (BUILD_TESTS)
     enable_testing()
+    add_subdirectory(tests/component)
     add_subdirectory(tests/unit)
 endif()
